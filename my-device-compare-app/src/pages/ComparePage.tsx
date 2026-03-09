@@ -9,12 +9,16 @@ import './ComparePage.css';
 
 const MAX_DEVICES = 5;
 
-const ComparePage = () => {
+interface ComparePageProps {
+  initialDeviceIds?: number[] | null;
+}
+
+const ComparePage = ({ initialDeviceIds }: ComparePageProps) => {
   const [allDevices, setAllDevices] = useState<DeviceData[]>([]);
   const [selectedDevices, setSelectedDevices] = useState<DeviceData[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
+  const [showDetails, setShowDetails] = useState(!!initialDeviceIds && initialDeviceIds.length === 1);
   const [isMobile, setIsMobile] = useState(false);
   
   // Modal state
@@ -29,8 +33,8 @@ const ComparePage = () => {
         const devices = await fetchAllDevices();
         setAllDevices(devices);
         
-        // Default device IDs requested by USER
-        const defaultIds = [8792, 8623]; // iPhone 16 Pro Max and S23 Ultra
+        // Default device IDs requested by USER or from props
+        const defaultIds = initialDeviceIds || [8792, 8623]; // iPhone 16 Pro Max and S23 Ultra
         const defaultDevices = devices.filter(d => defaultIds.includes(Number(d.id)));
         
         if (defaultDevices.length > 0) {

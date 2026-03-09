@@ -59,6 +59,18 @@ const DeviceSlot = ({ device, showDetails = false, onRemove, onAddPlaceholder }:
     );
   }
 
+  const getMainCameraSpec = () => {
+    const mainCam = device.specs['Main Camera'] || device.specs['Camera'];
+    if (!mainCam) return '-';
+    // Prioritize common lens configurations
+    for (const key of ['Quad', 'Triple', 'Dual', 'Single', 'Modules', 'Main']) {
+      if (mainCam[key]) return mainCam[key].split(',')[0];
+    }
+    // Fallback to the first available non-object value
+    const firstVal = Object.values(mainCam).find(v => typeof v === 'string');
+    return typeof firstVal === 'string' ? firstVal.split(',')[0] : '-';
+  };
+
   // Extract summary specs
   const summarySpecs = [
     { 
@@ -67,9 +79,19 @@ const DeviceSlot = ({ device, showDetails = false, onRemove, onAddPlaceholder }:
       icon: <Maximize size={18} /> 
     },
     { 
-      label: 'Platform', 
-      value: device.specs.Platform?.Chipset || device.specs.Platform?.OS || '-', 
+      label: 'Chipset', 
+      value: device.specs.Platform?.Chipset?.split(',')[0] || '-', 
       icon: <Cpu size={18} /> 
+    },
+    { 
+      label: 'OS', 
+      value: device.specs.Platform?.OS?.split(',')[0] || '-', 
+      icon: <Smartphone size={18} /> 
+    },
+    { 
+      label: 'Camera', 
+      value: getMainCameraSpec(), 
+      icon: <Camera size={18} /> 
     },
     { 
       label: 'Memory', 
@@ -115,7 +137,7 @@ const DeviceSlot = ({ device, showDetails = false, onRemove, onAddPlaceholder }:
             <div className="summary-icon">{spec.icon}</div>
             <div className="summary-content">
               <span className="summary-label">{spec.label}</span>
-              <span className="summary-value text-truncate" title={spec.value}>
+              <span className="summary-value" title={spec.value}>
                 {spec.value}
               </span>
             </div>

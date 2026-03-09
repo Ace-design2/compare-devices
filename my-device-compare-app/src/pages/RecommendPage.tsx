@@ -11,6 +11,7 @@ type DevicePreference = "Smartphone" | "Tablet" | "Not sure yet" | null;
 type UseCase = "Studying / Reading" | "Work & Productivity" | "Social Media" | "Gaming" | "Photography & Videos" | "Content Creation" | "Entertainment (movies, streaming)";
 type PerformanceLevel = "Basic (calls, browsing, apps)" | "Balanced (multitasking, social media, light gaming)" | "High Performance (gaming, heavy apps, content creation)" | null;
 type KeyFeature = "Long battery life" | "Great camera" | "Large display" | "Lightweight & portable" | "Fast performance" | "High storage" | "Stylus support (for tablets)";
+type GenerationPreference = "Latest (Released this year)" | "Recent (1-2 years old)" | "Older (Great value)" | null;
 type BudgetRange = "Budget" | "Mid-range" | "Premium" | null;
 
 // Extracted options for mapping
@@ -19,6 +20,7 @@ const PREFERENCES: DevicePreference[] = ["Smartphone", "Tablet", "Not sure yet"]
 const USE_CASES: UseCase[] = ["Studying / Reading", "Work & Productivity", "Social Media", "Gaming", "Photography & Videos", "Content Creation", "Entertainment (movies, streaming)"];
 const PERFORMANCES: PerformanceLevel[] = ["Basic (calls, browsing, apps)", "Balanced (multitasking, social media, light gaming)", "High Performance (gaming, heavy apps, content creation)"];
 const FEATURES: KeyFeature[] = ["Long battery life", "Great camera", "Large display", "Lightweight & portable", "Fast performance", "High storage", "Stylus support (for tablets)"];
+const GENERATIONS: GenerationPreference[] = ["Latest (Released this year)", "Recent (1-2 years old)", "Older (Great value)"];
 const BUDGETS: BudgetRange[] = ["Budget", "Mid-range", "Premium"];
 
 interface RecommendAnswers {
@@ -27,12 +29,17 @@ interface RecommendAnswers {
   useCases: UseCase[];
   performance: PerformanceLevel;
   features: KeyFeature[];
+  generation: GenerationPreference;
   budget: BudgetRange;
 }
 
-const RecommendPage = () => {
+interface RecommendPageProps {
+  onViewDetails?: (deviceId: string) => void;
+}
+
+const RecommendPage = ({ onViewDetails }: RecommendPageProps) => {
   const [step, setStep] = useState(1);
-  const totalSteps = 6;
+  const totalSteps = 7;
   
   const [answers, setAnswers] = useState<RecommendAnswers>({
     persona: null,
@@ -40,6 +47,7 @@ const RecommendPage = () => {
     useCases: [],
     performance: null,
     features: [],
+    generation: null,
     budget: null,
   });
 
@@ -77,6 +85,18 @@ const RecommendPage = () => {
       if (answers.performance === "High Performance (gaming, heavy apps, content creation)" && isPremium) score += 3;
       if (answers.performance === "Basic (calls, browsing, apps)" && isBudget) score += 2;
 
+      // Generation matching
+      const launchString = device.specs?.Launch?.Announced || device.specs?.Launch?.Status || "";
+      const yearMatch = launchString.match(/\b(20\d{2})\b/);
+      const year = yearMatch ? parseInt(yearMatch[1], 10) : 2022; // Default to somewhat recent if unknown
+      
+      const currentYear = new Date().getFullYear();
+      const age = currentYear - year;
+
+      if (answers.generation === "Latest (Released this year)" && age <= 1) score += 4;
+      if (answers.generation === "Recent (1-2 years old)" && age >= 1 && age <= 2) score += 3;
+      if (answers.generation === "Older (Great value)" && age > 2) score += 4;
+
       return { device, score };
     });
 
@@ -94,7 +114,8 @@ const RecommendPage = () => {
       case 3: return answers.useCases.length > 0;
       case 4: return answers.performance !== null;
       case 5: return answers.features.length > 0;
-      case 6: return answers.budget !== null;
+      case 6: return answers.generation !== null;
+      case 7: return answers.budget !== null;
       default: return true;
     }
   };
@@ -226,11 +247,19 @@ const RecommendPage = () => {
       case 6:
         return (
           <div className="step-content">
+            <h2>Device Generation</h2>
+            <p className="step-subtitle">Do you prefer the absolute newest tech, or are you hoping for a bargain on a slightly older model?</p>
+            {renderOptionGrid(GENERATIONS, answers.generation, (val) => handleSingleSelect("generation", val))}
+          </div>
+        );
+      case 7:
+        return (
+          <div className="step-content">
             <h2>What price range are you comfortable with?</h2>
             {renderOptionGrid(BUDGETS, answers.budget, (val) => handleSingleSelect("budget", val))}
           </div>
         );
-      case 7:
+      case 8:
         return (
           <div className="step-content results-content">
             <h2>Your Perfect Matches</h2>
@@ -249,7 +278,19 @@ const RecommendPage = () => {
                         <img src={`https://fdn2.gsmarena.com/vv/bigpic/${device.image}`} alt={device.name} />
                       </div>
                     )}
-                    <Button variant="secondary" size="sm" onClick={() => window.open(`http://localhost:5173/`, '_blank')}>View Details</Button>
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      onClick={() => {
+                        if (onViewDetails) {
+                          onViewDetails(device.id);
+                        } else {
+                          window.open(`http://localhost:5173/`, '_blank');
+                        }
+                      }}
+                    >
+                      View Details
+                    </Button>
                   </div>
                 ))}
               </div>

@@ -8,6 +8,7 @@ export type PageState = "landing" | "compare" | "recommend";
 
 function App() {
   const [currentPage, setCurrentPage] = useState<PageState>("landing");
+  const [compareDeviceIds, setCompareDeviceIds] = useState<number[] | null>(null);
 
   return (
     <div className="app-container">
@@ -25,8 +26,15 @@ function App() {
         {currentPage === "landing" && (
           <LandingPage onContinue={(type) => setCurrentPage(type || "compare")} />
         )}
-        {currentPage === "compare" && <ComparePage />}
-        {currentPage === "recommend" && <RecommendPage />}
+        {currentPage === "compare" && <ComparePage initialDeviceIds={compareDeviceIds} />}
+        {currentPage === "recommend" && (
+          <RecommendPage 
+            onViewDetails={(id: string) => {
+              setCompareDeviceIds([Number(id)]);
+              setCurrentPage("compare");
+            }} 
+          />
+        )}
       </main>
     </div>
   );
