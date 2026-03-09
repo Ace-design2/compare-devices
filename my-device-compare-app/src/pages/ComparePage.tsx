@@ -1,10 +1,13 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import DeviceSlot, { type DeviceData } from '../components/DeviceSlot';
 import DeviceSearchModal from '../components/DeviceSearchModal';
 import Button from '../components/Button';
+import VerdictSection from '../components/VerdictSection';
 import { fetchAllDevices } from '../services/api';
+import { calculateVerdict, type VerdictResult } from '../utils/compareLogic';
+import { Trophy } from 'lucide-react';
 import './ComparePage.css';
 
 const MAX_DEVICES = 5;
@@ -23,6 +26,10 @@ const ComparePage = ({ initialDeviceIds }: ComparePageProps) => {
   
   // Modal state
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [isVerdictOpen, setIsVerdictOpen] = useState(false);
+  const [verdictResult, setVerdictResult] = useState<VerdictResult | null>(null);
+  const verdictRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   
   // Fetch initial devices on component mount
   useEffect(() => {
@@ -65,6 +72,15 @@ const ComparePage = ({ initialDeviceIds }: ComparePageProps) => {
     setSelectedDevices(prev => prev.filter((_, index) => index !== indexToRemove));
   };
 
+  // Recalculate verdict automatically when devices change
+  useEffect(() => {
+    if (selectedDevices.length >= 2) {
+      setVerdictResult(calculateVerdict(selectedDevices));
+    } else {
+      setIsVerdictOpen(false); // Auto-close if less than 2 devices remain
+    }
+  }, [selectedDevices]);
+
   const handleAddDeviceClick = () => {
     if (selectedDevices.length >= MAX_DEVICES) return;
     setIsSearchModalOpen(true);
@@ -74,6 +90,22 @@ const ComparePage = ({ initialDeviceIds }: ComparePageProps) => {
     if (selectedDevices.length >= MAX_DEVICES) return;
     setSelectedDevices(prev => [...prev, device]);
     setIsSearchModalOpen(false);
+  };
+
+  const handleToggleVerdict = () => {
+    if (isVerdictOpen) {
+      setIsVerdictOpen(false);
+      // Wait for collapse animation to finish before scrolling back up
+      setTimeout(() => {
+        actionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 300);
+    } else {
+      setIsVerdictOpen(true);
+      // Wait for rendering to complete before scrolling
+      setTimeout(() => {
+        verdictRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+    }
   };
 
   // Filter out devices already selected for the modal
@@ -158,15 +190,28 @@ const ComparePage = ({ initialDeviceIds }: ComparePageProps) => {
       </div>
 
       {selectedDevices.length > 0 && (
-        <div className="comparison-actions">
+        <div ref={actionsRef} className="comparison-actions">
           <Button 
             size="lg" 
+            variant="secondary"
             onClick={() => setShowDetails(!showDetails)}
             className="details-toggle-main"
           >
             <span>{showDetails ? 'Show summary' : 'View detailed comparison'}</span>
             {showDetails ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
           </Button>
+
+          {selectedDevices.length >= 2 && (
+            <Button 
+              size="lg" 
+              variant="primary"
+              onClick={handleToggleVerdict}
+              className="verdict-btn"
+            >
+              <Trophy size={20} />
+              <span>{isVerdictOpen ? 'Hide Verdict' : 'View Verdict'}</span>
+            </Button>
+          )}
         </div>
       )}
 
@@ -189,6 +234,15 @@ const ComparePage = ({ initialDeviceIds }: ComparePageProps) => {
         onSelectDevice={handleSelectDevice}
         availableDevices={availableDevices}
       />
+      
+      {/* Verdict Section Inline */}
+      <div ref={verdictRef} className="verdict-container-wrapper">
+        <VerdictSection 
+          isOpen={isVerdictOpen}
+          onClose={() => setIsVerdictOpen(false)}
+          result={verdictResult}
+        />
+      </div>
     </div>
   );
 };
