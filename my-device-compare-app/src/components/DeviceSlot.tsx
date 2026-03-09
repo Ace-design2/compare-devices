@@ -1,5 +1,9 @@
-import { motion } from 'framer-motion';
-import { Cpu, Maximize, Battery, HardDrive, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  X, Wifi, Calendar, Smartphone, Monitor, Cpu, 
+  HardDrive, Camera, Volume2, Radio, Zap, Battery, 
+  MoreHorizontal, Maximize
+} from 'lucide-react';
 import './DeviceSlot.css';
 
 export interface DeviceData {
@@ -7,21 +11,33 @@ export interface DeviceData {
   name: string;
   brand: string;
   image: string;
-  specs: {
-    display: string;
-    chipset: string;
-    ram: string;
-    battery: string;
-  };
+  specs: Record<string, Record<string, string>>;
 }
 
 interface DeviceSlotProps {
   device?: DeviceData;
+  showDetails?: boolean;
   onRemove?: () => void;
   onAddPlaceholder?: () => void;
 }
 
-const DeviceSlot = ({ device, onRemove, onAddPlaceholder }: DeviceSlotProps) => {
+const getCategoryIcon = (category: string) => {
+  const cat = category.toLowerCase();
+  if (cat.includes('network')) return <Wifi size={14} />;
+  if (cat.includes('launch')) return <Calendar size={14} />;
+  if (cat.includes('body')) return <Smartphone size={14} />;
+  if (cat.includes('display')) return <Monitor size={14} />;
+  if (cat.includes('platform')) return <Cpu size={14} />;
+  if (cat.includes('memory')) return <HardDrive size={14} />;
+  if (cat.includes('camera')) return <Camera size={14} />;
+  if (cat.includes('sound')) return <Volume2 size={14} />;
+  if (cat.includes('comms')) return <Radio size={14} />;
+  if (cat.includes('features')) return <Zap size={14} />;
+  if (cat.includes('battery')) return <Battery size={14} />;
+  return <MoreHorizontal size={14} />;
+};
+
+const DeviceSlot = ({ device, showDetails = false, onRemove, onAddPlaceholder }: DeviceSlotProps) => {
   if (!device) {
     return (
       <motion.div 
@@ -42,12 +58,37 @@ const DeviceSlot = ({ device, onRemove, onAddPlaceholder }: DeviceSlotProps) => 
     );
   }
 
+  // Extract summary specs
+  const summarySpecs = [
+    { 
+      label: 'Display', 
+      value: device.specs.Display?.Size?.split(',')[0] || '-', 
+      icon: <Maximize size={18} /> 
+    },
+    { 
+      label: 'Platform', 
+      value: device.specs.Platform?.Chipset || device.specs.Platform?.OS || '-', 
+      icon: <Cpu size={18} /> 
+    },
+    { 
+      label: 'Memory', 
+      value: device.specs.Memory?.Internal?.split(',')[0] || '-', 
+      icon: <HardDrive size={18} /> 
+    },
+    { 
+      label: 'Battery', 
+      value: device.specs.Battery?.Type?.split(',')[0] || device.specs.Battery?.Size || '-', 
+      icon: <Battery size={18} /> 
+    },
+  ];
+
   return (
     <motion.div 
-      className="device-slot filled"
+      className={`device-slot filled ${showDetails ? 'expanded' : ''}`}
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.3 }}
+      layout
     >
       <div className="slot-header">
         <div className="device-brand">{device.brand}</div>
@@ -59,34 +100,58 @@ const DeviceSlot = ({ device, onRemove, onAddPlaceholder }: DeviceSlotProps) => 
       </div>
       
       <div className="device-image-container">
-        {/* Using a placeholder div with subtle gray background as styling requirement 
-            if no real image is provided. We will just use background color and text for now */}
         <div className="image-placeholder">
-          {/* We'll simulate device images for the minimalist feel */}
           <div className="mock-device-screen"></div>
         </div>
       </div>
       
       <h3 className="device-name">{device.name}</h3>
-      
-      <div className="specs-list">
-        <div className="spec-item">
-          <Maximize size={18} className="spec-icon" />
-          <span className="spec-value">{device.specs.display}</span>
-        </div>
-        <div className="spec-item">
-          <Cpu size={18} className="spec-icon" />
-          <span className="spec-value">{device.specs.chipset}</span>
-        </div>
-        <div className="spec-item">
-          <HardDrive size={18} className="spec-icon" />
-          <span className="spec-value">{device.specs.ram}</span>
-        </div>
-        <div className="spec-item">
-          <Battery size={18} className="spec-icon" />
-          <span className="spec-value">{device.specs.battery}</span>
-        </div>
+
+      {/* Summary View */}
+      <div className="summary-specs">
+        {summarySpecs.map((spec, idx) => (
+          <div key={idx} className="summary-item">
+            <div className="summary-icon">{spec.icon}</div>
+            <div className="summary-content">
+              <span className="summary-label">{spec.label}</span>
+              <span className="summary-value text-truncate" title={spec.value}>
+                {spec.value}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
+      
+      <AnimatePresence>
+        {showDetails && (
+          <motion.div 
+            className="detailed-specs-wrapper"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.4, ease: "easeInOut" }}
+          >
+            <div className="specs-container">
+              {Object.entries(device.specs).map(([category, items]) => (
+                <div key={category} className="spec-category">
+                  <h4 className="category-title">
+                    {getCategoryIcon(category)}
+                    <span>{category}</span>
+                  </h4>
+                  <div className="category-items">
+                    {Object.entries(items).map(([key, value]) => (
+                      <div key={key} className="spec-row">
+                        <span className="spec-label">{key}</span>
+                        <span className="spec-value">{value || '-'}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

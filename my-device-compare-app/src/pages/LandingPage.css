@@ -43,7 +43,7 @@
   min-height: 80px; /* Reserve space for the button to prevent layout shift */
   display: flex;
   justify-content: center;
-  margin-bottom: var(--spacing-3xl);
+  margin-bottom: 48px;
   width: 100%;
 }
 
@@ -56,7 +56,7 @@
   margin-top: auto;
   width: 100%;
   max-width: 600px;
-  padding-top: var(--spacing-3xl);
+  /* padding-top: var(--spacing-3xl); */
 }
 
 .newsletter-card {

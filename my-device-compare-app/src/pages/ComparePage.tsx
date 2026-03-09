@@ -1,107 +1,125 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import DeviceSlot, { type DeviceData } from '../components/DeviceSlot';
+import DeviceSearchModal from '../components/DeviceSearchModal';
+import Button from '../components/Button';
+import { fetchAllDevices } from '../services/api';
 import './ComparePage.css';
-
-// Mock Data
-const MOCK_DEVICES: DeviceData[] = [
-  {
-    id: 'dev-1',
-    name: 'Proxima 15 Pro',
-    brand: 'Aether',
-    image: '', // Placeholder
-    specs: {
-      display: '6.7" OLED, 120Hz ProMotion',
-      chipset: 'A17 Pro Bionic',
-      ram: '8GB Unified Memory',
-      battery: '4422 mAh, All-day life'
-    }
-  },
-  {
-    id: 'dev-2',
-    name: 'Galaxy S24 Ultra',
-    brand: 'Nova',
-    image: '',
-    specs: {
-      display: '6.8" Dynamic AMOLED 2X',
-      chipset: 'Snapdragon 8 Gen 3',
-      ram: '12GB LPDDR5X',
-      battery: '5000 mAh, 45W Fast Charge'
-    }
-  },
-  {
-    id: 'dev-3',
-    name: 'Pixel 8 Pro',
-    brand: 'Nexus',
-    image: '',
-    specs: {
-      display: '6.7" LTPO OLED, 1-120Hz',
-      chipset: 'Tensor G3',
-      ram: '12GB LPDDR5X',
-      battery: '5050 mAh, 30W Fast Charge'
-    }
-  },
-  {
-    id: 'dev-4',
-    name: 'Xperia 1 V',
-    brand: 'Sonix',
-    image: '',
-    specs: {
-      display: '6.5" 4K HDR OLED, 120Hz',
-      chipset: 'Snapdragon 8 Gen 2',
-      ram: '12GB LPDDR5X',
-      battery: '5000 mAh, 30W Fast Charge'
-    }
-  },
-  {
-    id: 'dev-5',
-    name: 'ZenFone 10',
-    brand: 'Asis',
-    image: '',
-    specs: {
-      display: '5.9" AMOLED, 144Hz',
-      chipset: 'Snapdragon 8 Gen 2',
-      ram: '8GB LPDDR5X',
-      battery: '4300 mAh, 30W Fast Charge'
-    }
-  }
-];
 
 const MAX_DEVICES = 5;
 
 const ComparePage = () => {
-  // Start with 2 initial devices
-  const [selectedDevices, setSelectedDevices] = useState<DeviceData[]>([MOCK_DEVICES[0], MOCK_DEVICES[1]]);
+  const [allDevices, setAllDevices] = useState<DeviceData[]>([]);
+  const [selectedDevices, setSelectedDevices] = useState<DeviceData[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   
+  // Modal state
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  
+  // Fetch initial devices on component mount
+  useEffect(() => {
+    const loadDevices = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const devices = await fetchAllDevices();
+        setAllDevices(devices);
+        
+        // Default device IDs requested by USER
+        const defaultIds = [8792, 8623]; // iPhone 16 Pro Max and S23 Ultra
+        const defaultDevices = devices.filter(d => defaultIds.includes(Number(d.id)));
+        
+        if (defaultDevices.length > 0) {
+          setSelectedDevices(defaultDevices);
+        } else if (devices.length > 0) {
+          // Fallback to first 2 if defaults aren't found for some reason
+          setSelectedDevices(devices.slice(0, Math.min(2, devices.length)));
+        }
+      } catch (err) {
+        setError("Failed to load devices");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDevices();
+    
+    // Evaluate mobile layout constraint
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    setIsMobile(mediaQuery.matches);
+    
+    const unsubsribe = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mediaQuery.addEventListener('change', unsubsribe);
+    return () => mediaQuery.removeEventListener('change', unsubsribe);
+  }, []);
+
   const handleRemoveDevice = (indexToRemove: number) => {
     setSelectedDevices(prev => prev.filter((_, index) => index !== indexToRemove));
   };
 
-  const handleAddDevice = () => {
+  const handleAddDeviceClick = () => {
     if (selectedDevices.length >= MAX_DEVICES) return;
-    
-    // Pick the next available device from mock data that isn't already selected
-    const availableDevices = MOCK_DEVICES.filter(
-      mock => !selectedDevices.some(selected => selected.id === mock.id)
-    );
-    
-    if (availableDevices.length > 0) {
-      setSelectedDevices(prev => [...prev, availableDevices[0]]);
-    }
+    setIsSearchModalOpen(true);
+  };
+  
+  const handleSelectDevice = (device: DeviceData) => {
+    if (selectedDevices.length >= MAX_DEVICES) return;
+    setSelectedDevices(prev => [...prev, device]);
+    setIsSearchModalOpen(false);
   };
 
+  // Filter out devices already selected for the modal
+  const availableDevices = useMemo(() => {
+    return allDevices.filter(
+      device => !selectedDevices.some(selected => selected.id === device.id)
+    );
+  }, [allDevices, selectedDevices]);
+
+  const effectiveMaxDevices = isMobile ? 2 : MAX_DEVICES;
+  const displayedDevices = isMobile ? selectedDevices.slice(0, effectiveMaxDevices) : selectedDevices;
+  const showAddSlot = displayedDevices.length < effectiveMaxDevices;
+
   // Determine how many slots to show
-  // If we have selected < MAX_DEVICES, we show the selected ones + 1 empty slot
-  // If we have selected MAX_DEVICES, we show only the selected ones
-  const totalSlots = Math.min(selectedDevices.length + 1, MAX_DEVICES);
+  // If we have selected < effectiveMaxDevices, we show the selected ones + 1 empty slot
+  // If we have selected effectiveMaxDevices, we show only the selected ones
+  const totalSlots = Math.min(displayedDevices.length + 1, effectiveMaxDevices);
   
   // Calculate grid template columns depending on slots
   const gridTemplateColumns = useMemo(() => {
+    if (isMobile) {
+      return totalSlots === 1 ? 'minmax(140px, 1fr)' : 'repeat(2, minmax(140px, 1fr))';
+    }
     if (totalSlots === 1) return 'minmax(280px, 400px)';
     if (totalSlots === 2) return 'repeat(2, minmax(280px, 1fr))';
     if (totalSlots === 3) return 'repeat(3, minmax(280px, 1fr))';
     return 'repeat(auto-fit, minmax(280px, 1fr))';
-  }, [totalSlots]);
+  }, [totalSlots, isMobile]);
+
+  if (loading) {
+    return (
+      <div className="compare-page">
+        <div className="compare-header">
+          <h1>Device Comparison</h1>
+          <p>Loading devices...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="compare-page">
+        <div className="compare-header">
+          <h1>Error</h1>
+          <p>{error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="compare-page">
@@ -112,15 +130,16 @@ const ComparePage = () => {
 
       <div className="comparison-grid" style={{ gridTemplateColumns }}>
         <AnimatePresence mode="popLayout">
-          {selectedDevices.map((device, index) => (
+          {displayedDevices.map((device, index) => (
             <DeviceSlot
-              key={device.id}
+              key={`${device.id}-${index}`}
               device={device}
+              showDetails={showDetails}
               onRemove={() => handleRemoveDevice(index)}
             />
           ))}
           
-          {selectedDevices.length < MAX_DEVICES && (
+          {showAddSlot && (
             <motion.div
               layout
               initial={{ opacity: 0, scale: 0.9 }}
@@ -128,17 +147,44 @@ const ComparePage = () => {
               exit={{ opacity: 0, scale: 0.9 }}
               key="add-slot"
             >
-              <DeviceSlot onAddPlaceholder={handleAddDevice} />
+              <DeviceSlot onAddPlaceholder={handleAddDeviceClick} />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {selectedDevices.length === MAX_DEVICES && (
+      {selectedDevices.length > 0 && (
+        <div className="comparison-actions">
+          <Button 
+            size="lg" 
+            onClick={() => setShowDetails(!showDetails)}
+            className="details-toggle-main"
+          >
+            <span>{showDetails ? 'Show summary' : 'View detailed comparison'}</span>
+            {showDetails ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+          </Button>
+        </div>
+      )}
+
+      {selectedDevices.length === MAX_DEVICES && !isMobile && (
         <div className="limit-reached-msg">
           Maximum of {MAX_DEVICES} devices reached for comparison.
         </div>
       )}
+
+      {displayedDevices.length === effectiveMaxDevices && isMobile && (
+        <div className="limit-reached-msg">
+          Mobile view is limited to {effectiveMaxDevices} devices. View on a larger screen to compare more.
+        </div>
+      )}
+
+      {/* Render the Search Modal overlaid on the screen */}
+      <DeviceSearchModal
+        isOpen={isSearchModalOpen}
+        onClose={() => setIsSearchModalOpen(false)}
+        onSelectDevice={handleSelectDevice}
+        availableDevices={availableDevices}
+      />
     </div>
   );
 };
