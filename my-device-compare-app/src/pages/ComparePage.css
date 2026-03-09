@@ -59,25 +59,36 @@
   }
 }
 
-@media (max-width: 1024px) {
-  .compare-header h1 {
-    font-size: 2rem;
-  }
-  .comparison-grid {
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important;
-    gap: var(--spacing-lg);
-  }
-}
-
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .compare-header {
     text-align: center;
   }
   .compare-header h1 {
-    font-size: 1.75rem;
+    font-size: 2rem;
   }
   .comparison-grid {
     grid-template-columns: repeat(2, 1fr) !important;
+    gap: var(--spacing-md);
+  }
+}
+
+@media (max-width: 481px) {
+  .compare-header h1 {
+    font-size: 1.75rem;
+  }
+  .comparison-grid {
     gap: var(--spacing-sm) !important;
+  }
+  .compare-page {
+    padding: 0 var(--spacing-xs);
+  }
+}
+
+@media (max-width: 320px) {
+  .compare-header h1 {
+    font-size: 1.5rem;
+  }
+  .comparison-grid {
+    gap: var(--spacing-xs) !important;
   }
 }

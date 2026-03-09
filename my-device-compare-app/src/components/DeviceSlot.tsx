@@ -11,6 +11,7 @@ export interface DeviceData {
   name: string;
   brand: string;
   image: string;
+  category?: string;
   specs: Record<string, Record<string, string>>;
 }
 

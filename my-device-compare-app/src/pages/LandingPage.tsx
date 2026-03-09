@@ -7,7 +7,7 @@ import Input from '../components/Input';
 import './LandingPage.css';
 
 interface LandingPageProps {
-  onContinue: () => void;
+  onContinue: (selectionType: SelectionType) => void;
 }
 
 type SelectionType = 'compare' | 'recommend' | null;
@@ -72,7 +72,7 @@ const LandingPage = ({ onContinue }: LandingPageProps) => {
               transition={{ duration: 0.3 }}
               className="continue-wrapper"
             >
-              <Button size="lg" onClick={onContinue}>
+              <Button size="lg" onClick={() => onContinue(selection)}>
                 Continue
               </Button>
             </motion.div>

@@ -2,8 +2,9 @@ import { useState } from "react";
 import "./App.css";
 import LandingPage from "./pages/LandingPage";
 import ComparePage from "./pages/ComparePage";
+import RecommendPage from "./pages/RecommendPage";
 
-export type PageState = "landing" | "compare";
+export type PageState = "landing" | "compare" | "recommend";
 
 function App() {
   const [currentPage, setCurrentPage] = useState<PageState>("landing");
@@ -21,11 +22,11 @@ function App() {
       </header>
 
       <main>
-        {currentPage === "landing" ? (
-          <LandingPage onContinue={() => setCurrentPage("compare")} />
-        ) : (
-          <ComparePage />
+        {currentPage === "landing" && (
+          <LandingPage onContinue={(type) => setCurrentPage(type || "compare")} />
         )}
+        {currentPage === "compare" && <ComparePage />}
+        {currentPage === "recommend" && <RecommendPage />}
       </main>
     </div>
   );

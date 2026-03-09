@@ -9,6 +9,7 @@ export const mapBackendDeviceToFrontend = (device: any): DeviceData => {
     name: device.phone_model || device.model || "Unknown Model",
     brand: device.phone_brand || device.brand || "Unknown Brand",
     image: device.image_url || "",
+    category: device.category || "",
     specs: device.specs || {},
   };
 };
